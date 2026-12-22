@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:">
+<title>freecode</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button class="icon" id="btn-search" type="button" data-icon="search" title="Rechercher (⌘K)" aria-label="Rechercher"></button>
+    <button class="icon" id="btn-history" type="button" data-icon="clock" title="Historique" aria-label="Historique"></button>
+    <button class="icon" id="btn-settings" type="button" data-icon="gear" title="Préférences (⌘,)" aria-label="Préférences"></button>
+    <div id="tabs" role="tablist"></div>
+    <button class="icon" id="btn-newtab" type="button" data-icon="plus" title="Nouvelle session (⌘N)" aria-label="Nouvelle session"></button>
+    <span id="status" class="status" role="status"></span>
+  </header>
+
+  <main id="stage" class="empty">
+    <aside id="tree" hidden>
+      <div class="tree-head"><b id="tree-title">Fichiers</b><button class="icon" id="tree-refresh" type="button" data-icon="refresh" title="Actualiser" aria-label="Actualiser"></button></div>
+      <div id="tree-list"></div>
+      <div class="tree-head"><b>Modifications</b></div>
+      <div id="edit-list"></div>
+    </aside>
+    <div id="chatcol">
+      <div id="banner" hidden></div>
+      <div id="thread" aria-live="polite"></div>
+      <div id="dock">
+        <div id="logo" aria-label="freecode" role="img"></div>
+        <form id="composer" autocomplete="off">
+          <div id="chips"></div>
+          <textarea id="input" rows="1" placeholder="Demandez n'importe quoi, / pour les commandes, @ pour le contexte..." spellcheck="false"></textarea>
+          <div class="controls">
+            <button class="ctl square" id="btn-plus" type="button" data-icon="plus" aria-label="Joindre"></button>
+            <button class="ctl" id="btn-agent" type="button"><span id="agent-label"></span></button>
+            <button class="ctl" id="btn-model" type="button"><span id="model-label"></span><span class="badge" id="badge">Local</span></button>
+            <button class="ctl" id="btn-effort" type="button"><span id="effort-label"></span></button>
+            <button id="ctx" class="ctx" type="button" title="Voir comment les tokens sont utilisés">Tokens</button>
+            <button id="send" type="submit" aria-label="Envoyer"></button>
+          </div>
+        </form>
+        <div id="projectrow">
+          <button class="ctl" id="btn-project" type="button"><span class="pbadge" id="pbadge">P</span><span id="pname"></span></button>
+          <span id="ppath"></span>
+        </div>
+      </div>
+    </div>
+    <div id="toast" hidden></div>
+  </main>
+</div>
+
+<div id="slash" hidden></div>
+<input type="file" id="file" multiple hidden>
+
+<dialog id="prefs" class="wide">
+  <header class="u-head">
+    <div><h2>Préférences</h2><p class="sub">Tout a une valeur par défaut raisonnable : tu peux ne rien changer. Les changements s'appliquent tout de suite.</p></div>
+    <div class="u-actions">
+      <button type="button" class="mini" id="pf-models">Modèles et clés API…</button>
+      <button type="button" class="mini" id="pf-reset">Tout réinitialiser</button>
+      <button class="icon" id="pf-close" type="button" data-icon="x" aria-label="Fermer"></button>
+    </div>
+  </header>
+  <section>
+    <input id="pf-search" type="search" placeholder="Rechercher une option (ex. police, température, thème…)" autocomplete="off" spellcheck="false">
+    <div id="pf-profiles"></div>
+    <p class="note" id="pf-note"></p>
+    <div id="pf-body"></div>
+  </section>
+</dialog>
+
+<dialog id="fileview" class="wide">
+  <header class="u-head"><div><h2 id="fv-title"></h2><p class="sub" id="fv-sub"></p></div>
+    <div class="u-actions"><button type="button" class="mini" id="fv-insert">Insérer dans le message</button><button class="icon" id="fv-close" type="button" data-icon="x" aria-label="Fermer"></button></div></header>
+  <section><pre id="fv-body"></pre></section>
+</dialog>
+
+<dialog id="usage" class="wide">
+  <header class="u-head">
+    <div><h2>Utilisation</h2><p class="sub">Suis les requêtes, les tokens et les coûts. Les modèles locaux ne coûtent rien.</p></div>
+    <div class="u-actions">
+      <select id="u-range" aria-label="Période"><option value="7">7 derniers jours</option><option value="30" selected>30 derniers jours</option><option value="90">90 derniers jours</option></select>
+      <button class="icon" id="u-export" type="button" data-icon="download" title="Exporter en CSV" aria-label="Exporter en CSV"></button>
+      <button class="icon" id="u-close" type="button" data-icon="x" aria-label="Fermer"></button>
+    </div>
+  </header>
+  <section id="u-session"></section>
+  <section>
+    <div class="cards">
+      <div class="card"><div class="clabel"><span>Coût</span><span id="u-cost-d"></span></div><div class="cval" id="u-cost"></div><div class="cnote" id="u-cost-n"></div></div>
+      <div class="card"><div class="clabel"><span>Requêtes</span><span id="u-req-d"></span></div><div class="cval" id="u-req"></div><div class="cnote" id="u-req-n"></div></div>
+      <div class="card"><div class="clabel"><span>Tokens</span><span id="u-tok-d"></span></div><div class="cval" id="u-tok"></div><div class="cnote" id="u-tok-n"></div></div>
+    </div>
+  </section>
+  <section>
+    <div class="sec-head"><div><h3 id="u-chart-title">Tokens par jour</h3><p class="sub" id="u-chart-sub"></p></div>
+      <div class="seg"><button type="button" id="u-t-cost">Coût</button><button type="button" id="u-t-tok" class="on">Tokens</button></div></div>
+    <div id="u-chart"></div>
+  </section>
+  <section>
+    <div class="sec-head"><div><h3>Utilisation par modèle <span class="pill" id="u-m-count"></span></h3><p class="sub">Répartition par modèle sur la période choisie.</p></div></div>
+    <div class="tbl-wrap"><table id="u-models"></table></div>
+  </section>
+  <section>
+    <h3>Limites</h3>
+    <div id="u-limit-bar"></div>
+    <div class="grid2">
+      <label>Plafond de tokens <select id="u-l-period"><option value="none">Aucun</option><option value="day">Par jour</option><option value="month">Par mois</option></select></label>
+      <label>Tokens autorisés (entrée + sortie) <input id="u-l-tokens" type="number" min="0" step="1000" placeholder="ex. 200000"></label>
+      <label class="check"><input type="checkbox" id="u-l-local"> Compter aussi les modèles locaux</label>
+      <label>Longueur max. d'une réponse <input id="u-l-reply" type="number" min="0" placeholder="aucun plafond"></label>
+    </div>
+    <p class="note">Quand le plafond est atteint, freecode refuse l'envoi avant d'appeler le modèle. Une réponse est aussi raccourcie pour ne pas dépasser ce qu'il reste du plafond.</p>
+    <p class="note" id="u-l-note"></p>
+    <div class="actions"><button type="button" id="u-l-save" class="solid">Enregistrer les limites</button></div>
+  </section>
+</dialog>
+
+<dialog id="history">
+  <header><h2 id="h-title">Historique</h2><button class="icon" id="h-close" type="button" data-icon="x" aria-label="Fermer"></button></header>
+  <input id="h-search" type="search" placeholder="Rechercher dans les sessions" autocomplete="off" spellcheck="false">
+  <ul id="h-list"></ul>
+</dialog>
+
+<dialog id="project-dialog">
+  <form id="project-form" method="dialog">
+    <header><h2>Ajouter un projet</h2><button class="icon" value="cancel" data-icon="x" aria-label="Fermer"></button></header>
+    <label>Nom <input id="p-name" placeholder="Mon projet" spellcheck="false"></label>
+    <label>Dossier (chemin complet) <input id="p-path" placeholder="/Users/toi/Documents/mon-projet" spellcheck="false"></label>
+    <p class="note" id="p-note"></p>
+    <div class="actions"><button type="button" id="p-save" class="solid">Ajouter</button></div>
+  </form>
+</dialog>
+
+<dialog id="settings">
+  <form method="dialog" id="settings-form">
+    <header><h2>Réglages</h2><button class="icon" value="cancel" data-icon="x" aria-label="Fermer"></button></header>
+    <section>
+      <h3>Génération</h3>
+      <label>Adresse d'Ollama <input id="s-url" spellcheck="false"></label>
+      <label>Modèle par défaut <select id="s-model"></select></label>
+      <div class="grid2">
+        <label>Taille du contexte (tokens) <input id="s-ctx" type="number" min="512" step="512"></label>
+        <label>Longueur max. des réponses <input id="s-pred" type="number" min="0" placeholder="aucun plafond"></label>
+        <label>Température <input id="s-temp" type="number" min="0" max="2" step="0.1"></label>
+        <label>Garder le modèle en mémoire <input id="s-keep" placeholder="5m"></label>
+      </div>
+      <label>Prompt système <textarea id="s-sys" rows="5" spellcheck="false"></textarea></label>
+      <p class="note" id="s-note"></p>
+      <div class="actions"><button type="button" id="s-save" class="solid">Enregistrer</button></div>
+    </section>
+    <section>
+      <h3>Fournisseurs cloud (OpenAI, Claude, API compatibles)</h3>
+      <ul id="pv-list"></ul>
+      <p class="note">Avec un fournisseur cloud, tes messages et fichiers joints sont envoyés à ses serveurs. Les modèles locaux, eux, restent sur ce Mac.</p>
+      <label>Préréglage <select id="pv-preset"></select></label>
+      <p class="note" id="pv-help"></p>
+      <div class="grid2">
+        <label>Nom <input id="pv-name" placeholder="OpenAI" spellcheck="false"></label>
+        <label>Type <select id="pv-type"><option value="openai">OpenAI / compatible (OpenRouter, Groq, LM Studio…)</option><option value="anthropic">Claude (Anthropic)</option></select></label>
+        <label>Adresse (facultatif) <input id="pv-url" placeholder="https://api.openai.com/v1" spellcheck="false"></label>
+        <label>Clé API <input id="pv-key" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <label>…ou nom d'une variable d'environnement (mode développeur) <input id="pv-env" placeholder="OPENAI_API_KEY" spellcheck="false"></label>
+      <label>Modèles (facultatif : laisse vide pour charger la liste automatiquement) <input id="pv-models" placeholder="modèle-1, modèle-2" spellcheck="false"></label>
+      <p class="note" id="pv-secure"></p>
+      <p class="note" id="pv-note"></p>
+      <div class="actions"><button type="button" id="pv-add" class="solid">Ajouter le fournisseur</button></div>
+    </section>
+    <section>
+      <h3>Modèles libres gratuits à installer (Ollama)</h3>
+      <p class="note">Ces modèles tournent sur ton Mac, sans clé ni abonnement. Avec 8 Go de RAM, reste à 4 milliards de paramètres ou moins ; plus un modèle est petit, plus il répond vite.</p>
+      <ul id="s-catalog"></ul>
+      <p class="note" id="cat-status"></p>
+    </section>
+    <section>
+      <h3>Modèles installés sur ce Mac</h3>
+      <ul id="s-models"></ul>
+      <div class="pull"><input id="s-pull" placeholder="Modèle à installer, ex. qwen2.5-coder:1.5b" spellcheck="false"><button type="button" id="s-pull-go" class="solid">Installer</button></div>
+      <p class="note" id="s-pull-status"></p>
+    </section>
+  </form>
+</dialog>
+
+<script src="md.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
