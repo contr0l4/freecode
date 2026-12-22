@@ -1,0 +1,87 @@
+{
+  "name": "free-code",
+  "productName": "freecode",
+  "version": "0.6.2",
+  "description": "freecode: local AI workstation for code, systems, networking and defensive security. Runs on Ollama, with optional OpenAI and Claude API providers.",
+  "main": "main.js",
+  "author": {
+    "name": "freecode contributors"
+  },
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "serve": "node server/index.js",
+    "test": "node --test",
+    "dist": "electron-builder --mac --x64 --arm64 --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:linux": "electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.freecode.desktop",
+    "productName": "freecode",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "server/**",
+      "public/**",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "identity": null
+    },
+    "dmg": {
+      "title": "freecode ${version}"
+    },
+    "artifactName": "freecode-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Development"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YOUR-NAME/freecode.git"
+  },
+  "keywords": [
+    "ollama",
+    "local-ai",
+    "coding-assistant",
+    "electron",
+    "llm"
+  ]
+}
